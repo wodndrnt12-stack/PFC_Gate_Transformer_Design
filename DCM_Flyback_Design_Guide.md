@@ -2,33 +2,32 @@
 
 ---
 
-## STEP 1. Spec 확정
-`출력 → STEP 2, 3, 5, 7`
-
-| 항목 | 값 |
-|---|---|
-| Vin | 15 V |
-| Vout | 12 V (×3 tap) |
-| Pout (합산) | 0.33 W |
-| Pout (각 tap) | 0.11 W |
-| Iout (각 tap) | 0.11/12 = **9.17 mA** |
-| Pin | 0.41 W |
-| Fsw | 400 kHz |
-| η | 80% |
-| VD_F | 0.4 V |
-
-> 고정 구속 조건 — Trade-off 없음
+## Phase A. 사용자 입력 (User Input)
 
 ---
 
-## STEP 2. Core 선정
-`입력 ← STEP 1(Pout) | 출력 → STEP 4, 9, 10`
+### STEP 1. 전기적 사양
+| 항목 | 값 | 비고 |
+|---|---|---|
+| Vin | 15 V | DC 입력 |
+| Vout | 12 V | ×3 tap (Gate_R/S/T) |
+| Pout (합산) | 0.33 W | 각 tap 균등 부하 |
+| Fsw | 400 kHz | 스위칭 주파수 |
+| η | 80% | 목표 효율 |
+| VD_F | 0.4 V | 다이오드 순방향 전압 |
+| Dmax 범위 | 20% ~ 50% | Duty 허용 범위 |
 
-| 항목 | 값 |
-|---|---|
-| Core | EE1614 |
-| Ae | 18.7 mm² |
-| 권선 가능 높이 | 8.5 mm |
+> **산출값:** Pin = Pout/η = 0.41W, Pout/tap = 0.11W, Iout/tap = 9.17mA
+
+---
+
+### STEP 2. Core 선정
+| 항목 | 값 | 비고 |
+|---|---|---|
+| Core | EE1614 | 사용자 선정 |
+| Ae | 18.7 mm² | 유효 단면적 |
+| 권선 가능 높이 | 8.5 mm | Bobbin 기준 |
+| Air gap 제약 | ≥ 0.1 mm | 가공 하한 |
 
 > **Trade-off:**
 > - Ae ↑ → Bmax ↓, 턴수 여유 ↑, **Size/Cost ↑**
@@ -36,16 +35,16 @@
 
 ---
 
-## STEP 3. Wire 선정
-`입력 ← STEP 1(Fsw) | 출력 → STEP 4, 12`
+### STEP 3. Wire 선정
+| 항목 | 값 | 비고 |
+|---|---|---|
+| Wire 종류 | TIW (삼중절연) | 사용자 선정 |
+| Wire bare 직경 | 0.2 mm | 사용자 선정 |
+| Wire OD (피복 포함) | 0.4 mm | 사용자 선정 |
+| 전류밀도 기준 | 5 A/mm² | 사용자 선정 |
 
-| 항목 | 산출 |
-|---|---|
-| Skin depth (δ) | 66.2/√400k = **0.105 mm** |
-| Wire bare 직경 | 0.2 mm (r=0.1mm ≈ δ, OK) |
-| Wire OD (TIW) | 0.4 mm |
-| Wire 단면적 | π×0.1² = 0.0314 mm² |
-| 허용 전류 (5A/mm²) | **157 mA** |
+> **검증값:** Skin depth(δ) = 66.2/√400k = 0.105mm → wire r=0.1mm ≈ δ, OK
+> **산출값:** Wire 단면적 = 0.0314mm², 허용전류 = **157mA**
 
 > **Trade-off:**
 > - Wire 굵게 → 허용전류 ↑, Copper Loss ↓, **감을 수 있는 턴수 ↓**
@@ -53,28 +52,43 @@
 
 ---
 
-## STEP 4. 최대 턴수 산출
-`입력 ← STEP 2(권선높이), STEP 3(Wire OD) | 출력 → STEP 6`
-
-| 항목 | 산출 |
-|---|---|
-| 권선 가능 높이 | 8.5 mm |
-| Wire OD | 0.4 mm |
-| 최대 턴수 | 8.5 / 0.4 = **21 T (max)** |
+### STEP 4. 소자 선정
+| 항목 | 값 | 비고 |
+|---|---|---|
+| MOSFET\_[BD7F100HFN] | VDS\_Max = 50 V | 사용자 선정 |
+| Diode | 1SS355VMTE-17 | 사용자 선정 |
+| Cout | 미정 | 리플 기준 필요 |
+| RCD Snubber | 미정 | 이후 설계 |
 
 > **Trade-off:**
-> - STEP2(Core)와 STEP3(Wire)의 결과로 결정 — 이후 설계의 **상한 제약**
-> - Wire OD ↓ → 턴수 ↑, but 허용전류 ↓
+> - MOSFET 고내압 → Margin ↑, **Rds\_on ↑ → Conduction Loss ↑**
+> - Diode 고내압 → **VD\_F ↑ → 효율 ↓**
+> - Cout ↑ → 리플 ↓, **Size ↑**
+
+---
+---
+
+## Phase B. 설계 출력 (Calculated Output)
 
 ---
 
-## STEP 5. Turns Ratio (n) 결정
-`입력 ← STEP 1(Vin, Vout) | 출력 → STEP 6, 11`
+### STEP 5. 최대 턴수 산출
+`입력 ← STEP 2(권선높이), STEP 3(Wire OD)`
 
-| 항목 | 산출 |
-|---|---|
-| n = Ns/Np | Vout ≈ Vin 수준 → **n = 1** |
-| Np = Ns | 동일 턴수 구조 |
+| 항목 | 산출 | 결과 |
+|---|---|---|
+| 최대 턴수 | 8.5 / 0.4 | **21 T (max)** |
+
+> STEP 2(Core) + STEP 3(Wire) 조합으로 결정 — 이후 설계의 **상한 제약**
+
+---
+
+### STEP 6. Turns Ratio (n) 결정
+`입력 ← STEP 1(Vin, Vout)`
+
+| 항목 | 산출 | 결과 |
+|---|---|---|
+| n = Ns/Np | Vout ≈ Vin 수준 | **n = 1** |
 
 > **Trade-off:**
 > - n ↑ → Vout 확보 용이, **Is\_pk ↑**
@@ -82,8 +96,8 @@
 
 ---
 
-## STEP 6. Np, Ns 확정
-`입력 ← STEP 4(max 턴수), STEP 5(n) | 출력 → STEP 7, 8, 9, 10`
+### STEP 7. Np, Ns 확정
+`입력 ← STEP 5(max 턴수), STEP 6(n)`
 
 | 항목 | 결과 |
 |---|---|
@@ -109,12 +123,11 @@
 
 ---
 
-## STEP 7. Duty 설정
-`입력 ← STEP 1(Vin, Vout), STEP 6(Np) | 출력 → STEP 8, 11`
+### STEP 8. Duty 설정
+`입력 ← STEP 1(Vin, Pin, Fsw, Dmax범위), STEP 7(Np)`
 
 | 항목 | 산출 |
 |---|---|
-| Dmax 범위 | 20% ~ 50% |
 | 선정 Duty | **37%** |
 | 선정 근거 | Np=20T, lg=0.100mm 정합 |
 
@@ -124,8 +137,8 @@
 
 ---
 
-## STEP 8. Lp 산출
-`입력 ← STEP 1(Vin, Pin, Fsw), STEP 7(D) | 출력 → STEP 9, 10`
+### STEP 9. Lp 산출
+`입력 ← STEP 1(Vin, Pin, Fsw), STEP 8(D)`
 
 | 항목 | 산출 |
 |---|---|
@@ -136,12 +149,12 @@
 > **Trade-off:**
 > - Lp ↑ → lg ↑ (Np 고정), **가공 공차 영향 ↑, Fringing ↑**
 > - Lp ↓ → **Ip\_pk ↑ → 전류 스트레스 ↑**
-> - Lp ∝ D² — STEP 7과 연동
+> - Lp ∝ D² — STEP 8과 연동
 
 ---
 
-## STEP 9. Air Gap (lg) 산출
-`입력 ← STEP 2(Ae), STEP 6(Np), STEP 8(Lp) | 출력 → 가공 사양`
+### STEP 10. Air Gap (lg) 산출
+`입력 ← STEP 2(Ae), STEP 7(Np), STEP 9(Lp)`
 
 | 항목 | 산출 |
 |---|---|
@@ -155,8 +168,8 @@
 
 ---
 
-## STEP 10. Bmax 검증
-`입력 ← STEP 2(Ae), STEP 6(Np), STEP 8(Lp) | 출력 → STEP 13`
+### STEP 11. Bmax 검증
+`입력 ← STEP 2(Ae), STEP 7(Np), STEP 9(Lp)`
 
 | 항목 | 산출 |
 |---|---|
@@ -171,8 +184,8 @@
 
 ---
 
-## STEP 11. DCM 검증
-`입력 ← STEP 1(Vin, Vout, VD_F), STEP 5(n), STEP 7(D) | 출력 → STEP 12, 13`
+### STEP 12. DCM 검증
+`입력 ← STEP 1(Vin, Vout, VD_F), STEP 6(n), STEP 8(D)`
 
 | 항목 | 산출 |
 |---|---|
@@ -186,8 +199,8 @@
 
 ---
 
-## STEP 11-1. Vout 역검증
-`입력 ← STEP 5(n), STEP 7(D), STEP 11(D2)`
+### STEP 12-1. Vout 역검증
+`입력 ← STEP 6(n), STEP 8(D), STEP 12(D2)`
 
 | 항목 | 산출 |
 |---|---|
@@ -195,13 +208,13 @@
 | 역산 | 1 × 15 × (0.448/0.37) − 0.4 |
 | Vout | **17.76 − 0.4 = 17.36 V** |
 
-> ※ 개방 루프(무부하) 역산값. 실제 정상 동작 시 피드백 제어에 의해 **D가 조절되어 Vout = 12V 유지**.
-> 역산 Vout > 목표 Vout → 정상 제어 가능 확인 (Duty 줄여서 12V 도달)
+> ※ 개방 루프(무부하) 역산값. 피드백 제어에 의해 **D가 조절되어 Vout = 12V 유지**.
+> 역산 Vout > 목표 Vout → 정상 제어 가능 확인
 
 ---
 
-## STEP 12. 전류 산출
-`입력 ← STEP 1(Pin, Vin), STEP 5(n), STEP 7(D), STEP 11(D2) | 출력 → STEP 13`
+### STEP 13. 전류 산출
+`입력 ← STEP 1(Pin, Vin), STEP 6(n), STEP 8(D), STEP 12(D2)`
 
 | 항목 | 수식 | 결과 |
 |---|---|---|
@@ -216,11 +229,11 @@
 
 ---
 
-## STEP 13. Margin 판정
-`입력 ← STEP 10(Bmax), STEP 11(DCM), STEP 12(전류), STEP 14(소자) | 출력 → 최종 판정`
+### STEP 14. Margin 판정
+`입력 ← STEP 4(소자), STEP 11(Bmax), STEP 12(DCM), STEP 13(전류)`
 
-**VDS 산출 수식:**
-> VDS = Vin + (Vout + VD\_F) × (Np/Ns) = 15 + (12 + 0.4) × 1 = **27.4 V** (Snubber 미적용, Spike 제외)
+**VDS 산출:**
+> VDS = Vin + (Vout + VD\_F) × (Np/Ns) = 15 + 12.4 × 1 = **27.4 V** (Spike 제외)
 
 | 항목 | 기준 | 설계값 | Margin | 판정 |
 |---|---|---|---|---|
@@ -235,23 +248,6 @@
 > - VDS Margin ↓ → **Spike 시 MOSFET 파괴**
 > - Bmax Margin ↓ → **Core 포화 → 소자 파괴**
 > - DCM Margin ↓ → **CCM 진입 → 제어 불안정**
-
----
-
-## STEP 14. 소자 선정
-`입력 ← STEP 12(전류), STEP 13(Margin) | 출력 → 최종 BOM`
-
-| 항목 | 선정 | 상태 |
-|---|---|---|
-| MOSFET\_[BD7F100HFN] | VDS\_Max = 50 V | 확정 |
-| Diode | 1SS355VMTE-17 | 확정 |
-| Cout | 미정 | 리플 기준 필요 |
-| RCD Snubber | 미정 | 이후 설계 |
-
-> **Trade-off:**
-> - MOSFET 고내압 → Margin ↑, **Rds\_on ↑ → Conduction Loss ↑**
-> - Diode 고내압 → **VD\_F ↑ → 효율 ↓**
-> - Cout ↑ → 리플 ↓, **Size ↑**
 
 ---
 
